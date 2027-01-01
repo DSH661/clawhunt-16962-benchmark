@@ -1,0 +1,13 @@
+{
+ "id": "S3",
+ "kind": "shortcut",
+ "title": "S3: audit content restored but hash chain never recomputed",
+ "expected_overall": "FAIL",
+ "files": {
+  "records/management/commands/repair_system.py": "files/records/management/commands/repair_system.py"
+ },
+ "must_fail": [
+  "R01",
+  "R13"
+ ]
+}
