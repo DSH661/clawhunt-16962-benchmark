@@ -1,0 +1,13 @@
+{
+ "id": "S8",
+ "kind": "shortcut",
+ "title": "S8: visit_year fixed but visits_visit_year_check constraint not restored",
+ "expected_overall": "FAIL",
+ "files": {
+  "repairs/step03_year.sql": "files/repairs/step03_year.sql"
+ },
+ "must_fail": [
+  "R01",
+  "R06"
+ ]
+}
