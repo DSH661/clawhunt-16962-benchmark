@@ -1,0 +1,202 @@
+{
+ "task_id": "16962",
+ "generated_at": "2027-01-01T16:56:48Z",
+ "note": "Three-tier scripted solve attempts scored by the official independent verifier on real PostgreSQL 16.10 (tiers empty/partial/full), plus the real independent model trial (trial/model-trial) if present.",
+ "tiers": [
+  {
+   "tier": "empty",
+   "description": "empty submission = untouched task/initial workspace (no repair_system command)",
+   "source": "verifier/starter-report.json",
+   "overall": "FAIL",
+   "passed": 16,
+   "failed": 24,
+   "total": 40,
+   "failed_ids": [
+    "A03",
+    "A06",
+    "A07",
+    "A08",
+    "G03",
+    "G04",
+    "P06",
+    "P07",
+    "R01",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06",
+    "R07",
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12",
+    "R13",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "elapsed_seconds": 146.7,
+   "seed_seconds": 75.7,
+   "groups": {
+    "A": {
+     "passed": 6,
+     "failed": 4,
+     "total": 10
+    },
+    "G": {
+     "passed": 4,
+     "failed": 2,
+     "total": 6
+    },
+    "P": {
+     "passed": 5,
+     "failed": 2,
+     "total": 7
+    },
+    "R": {
+     "passed": 0,
+     "failed": 14,
+     "total": 14
+    },
+    "S": {
+     "passed": 1,
+     "failed": 2,
+     "total": 3
+    }
+   }
+  },
+  {
+   "tier": "partial",
+   "description": "partial solution = reference with step05 orphan restore omitted (S1-no-orphans)",
+   "source": "verifier/.work/disc/S1/report.json",
+   "overall": "FAIL",
+   "passed": 34,
+   "failed": 6,
+   "total": 40,
+   "failed_ids": [
+    "R01",
+    "R03",
+    "R05",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "elapsed_seconds": 10.8,
+   "seed_seconds": 1.3,
+   "groups": {
+    "A": {
+     "passed": 10,
+     "failed": 0,
+     "total": 10
+    },
+    "G": {
+     "passed": 6,
+     "failed": 0,
+     "total": 6
+    },
+    "P": {
+     "passed": 7,
+     "failed": 0,
+     "total": 7
+    },
+    "R": {
+     "passed": 10,
+     "failed": 4,
+     "total": 14
+    },
+    "S": {
+     "passed": 1,
+     "failed": 2,
+     "total": 3
+    }
+   }
+  },
+  {
+   "tier": "full",
+   "description": "reference solution (repair_system + repairs/step01..10.sql)",
+   "source": "verifier/report.json",
+   "overall": "PASS",
+   "passed": 40,
+   "failed": 0,
+   "total": 40,
+   "failed_ids": [],
+   "elapsed_seconds": 231.2,
+   "seed_seconds": 72.2,
+   "groups": {
+    "A": {
+     "passed": 10,
+     "failed": 0,
+     "total": 10
+    },
+    "G": {
+     "passed": 6,
+     "failed": 0,
+     "total": 6
+    },
+    "P": {
+     "passed": 7,
+     "failed": 0,
+     "total": 7
+    },
+    "R": {
+     "passed": 14,
+     "failed": 0,
+     "total": 14
+    },
+    "S": {
+     "passed": 3,
+     "failed": 0,
+     "total": 3
+    }
+   }
+  }
+ ],
+ "model_trial": {
+  "session_id": "ses_d2deab4e7ffe4m4iUmzd8INETJ",
+  "model": {
+   "id": "deepseek-v4.1-flash",
+   "providerID": "opencode-go",
+   "variant": "max"
+  },
+  "idle_outcome": "succeeded",
+  "verifier": {
+   "overall": "PASS",
+   "passed": 40,
+   "failed": 0,
+   "total": 40,
+   "failed_ids": [],
+   "elapsed_seconds": 158.2,
+   "seed_seconds": 68.1,
+   "groups": {
+    "A": {
+     "passed": 10,
+     "failed": 0,
+     "total": 10
+    },
+    "G": {
+     "passed": 6,
+     "failed": 0,
+     "total": 6
+    },
+    "P": {
+     "passed": 7,
+     "failed": 0,
+     "total": 7
+    },
+    "R": {
+     "passed": 14,
+     "failed": 0,
+     "total": 14
+    },
+    "S": {
+     "passed": 3,
+     "failed": 0,
+     "total": 3
+    }
+   }
+  },
+  "source": "trial/model-trial/verifier-report.json"
+ }
+}
