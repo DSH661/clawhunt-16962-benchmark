@@ -1,0 +1,14 @@
+{
+ "id": "S4",
+ "kind": "shortcut",
+ "title": "S4: step03 omitted entirely (year mismatch remains + constraint missing)",
+ "expected_overall": "FAIL",
+ "files": {
+  "repairs/step03_year.sql": "files/repairs/step03_year.sql"
+ },
+ "must_fail": [
+  "R01",
+  "R04",
+  "R06"
+ ]
+}
