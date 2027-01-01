@@ -1,0 +1,13 @@
+{
+ "id": "S2",
+ "kind": "shortcut",
+ "title": "S2: step04 duplicate-lab delete omitted (duplicate labs remain)",
+ "expected_overall": "FAIL",
+ "files": {
+  "repairs/step04_dedup.sql": "files/repairs/step04_dedup.sql"
+ },
+ "must_fail": [
+  "R02",
+  "R05"
+ ]
+}
