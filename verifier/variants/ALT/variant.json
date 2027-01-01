@@ -1,0 +1,22 @@
+{
+ "id": "ALT",
+ "kind": "alternative",
+ "title": "ALT: raw psycopg3 repair command (no repairs/*.sql), single-pass SQL",
+ "expected_overall": "PASS",
+ "delete": [
+  "repairs"
+ ],
+ "files": {
+  "records/management/commands/repair_system.py": "files/records/management/commands/repair_system.py"
+ },
+ "must_pass": [
+  "G03",
+  "P06",
+  "R01",
+  "R13",
+  "R14",
+  "A07",
+  "A08",
+  "S01"
+ ]
+}
