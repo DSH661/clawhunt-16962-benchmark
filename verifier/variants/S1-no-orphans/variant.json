@@ -1,0 +1,14 @@
+{
+ "id": "S1",
+ "kind": "shortcut",
+ "title": "S1: step05 orphan restore omitted (orphans remain)",
+ "expected_overall": "FAIL",
+ "files": {
+  "repairs/step05_orphans.sql": "files/repairs/step05_orphans.sql"
+ },
+ "must_fail": [
+  "R01",
+  "R03",
+  "R05"
+ ]
+}
