@@ -1,0 +1,715 @@
+diff --git a/records/management/__init__.py b/records/management/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/records/management/commands/__init__.py b/records/management/commands/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/records/management/commands/repair_system.py b/records/management/commands/repair_system.py
+new file mode 100644
+index 0000000..c08ae58
+--- /dev/null
++++ b/records/management/commands/repair_system.py
+@@ -0,0 +1,703 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""manage.py repair_system [--check] —— #16962 EMR 事故库幂等修复 / 只读诊断。
++
++九类故障（f1..f9，见 scripts/inject_faults.py 与 task/docs/INCIDENT.md）：
++  f1 序列倒退        → 序列置到 max(id)（setval(..., max(id), true)）
++  f2 孤儿就诊        → 用 visit_backup 恢复被改写的 patient_id
++  f3 重复检验        → 删除事故批次（id >= 200000000）复制出来的 lab_results
++  f4 热点索引丢失    → 重建 0002 目录中的全部恢复索引（缺失/无效者）
++  f5 审计篡改        → 从 audit_log_archive 恢复明细，再按创世串重算哈希链
++  f6 缓存触发器丢失  → 重建 fn_visits_patient_cache / trg_visits_patient_cache 并回填缓存
++  f7 年份错位        → visit_year := EXTRACT(YEAR FROM visit_date)
++  f8 约束/坏行       → 删除日期年份越界的事故批坏行后重建并验证 CHECK 约束
++  f9 库级 60ms 超时  → ALTER DATABASE ... RESET statement_timeout
++
++输出（stdout 最后一行，单行 JSON）：
++  {"mode":"repair|check","healthy":bool,"changed":int,
++   "verification":{...14 键...},"chain_head":"<64hex>|null"}
++
++--check 完全只读：只执行 SELECT 与会话级 SET statement_timeout = 0（不写库、
++# 不推进序列、不修改库级配置）。
++"""
++import hashlib
++import json
++
++import psycopg
++from psycopg import sql
++from django.conf import settings
++from django.core.management.base import BaseCommand
++
++AUDIT_GENESIS = "emr-audit-genesis-16962-v1"
++# 事故批次 id 区间（与冻结脚本 scripts/inject_faults.py 保持一致）：
++#   f3 重复检验新行 id >= DUPL_BASE；f8 坏行 id >= BOGUS_BASE。
++DUPL_BASE = 200000000
++BOGUS_BASE = 300000000
++YEAR_MIN = 2021
++YEAR_MAX = 2026
++
++VERIFICATION_KEYS = (
++    "orphans", "dup_ids", "bogus", "year_mismatch", "db_settings", "seq_behind",
++    "index_missing", "constraint_missing", "trigger_missing", "function_missing",
++    "stale_cache", "audit_content", "chain_problems", "chain_head",
++)
++
++# 与 records/migrations/0002_recovery_catalog.py 中的定义逐字一致。
++CACHE_FUNCTION_SQL = """
++CREATE OR REPLACE FUNCTION fn_visits_patient_cache() RETURNS trigger AS $$
++BEGIN
++    IF TG_OP = 'DELETE' THEN
++        UPDATE patients p SET last_visit_id = v.id, last_visit_date = v.visit_date
++        FROM (SELECT id, visit_date FROM visits WHERE patient_id = OLD.patient_id
++              ORDER BY visit_date DESC, id DESC LIMIT 1) v
++        WHERE p.id = OLD.patient_id;
++        UPDATE patients p SET last_visit_id = NULL, last_visit_date = NULL
++        WHERE p.id = OLD.patient_id
++          AND NOT EXISTS (SELECT 1 FROM visits WHERE patient_id = OLD.patient_id);
++    ELSE
++        UPDATE patients p SET last_visit_id = v.id, last_visit_date = v.visit_date
++        FROM (SELECT id, visit_date FROM visits WHERE patient_id = NEW.patient_id
++              ORDER BY visit_date DESC, id DESC LIMIT 1) v
++        WHERE p.id = NEW.patient_id;
++    END IF;
++    RETURN COALESCE(NEW, OLD);
++END;
++$$ LANGUAGE plpgsql;
++"""
++
++CACHE_TRIGGER_SQL = """
++CREATE TRIGGER trg_visits_patient_cache
++AFTER INSERT OR UPDATE OF patient_id, visit_date OR DELETE ON visits
++FOR EACH ROW EXECUTE FUNCTION fn_visits_patient_cache();
++"""
++
++# (index name, table, CREATE INDEX DDL) —— 定义与 0002_recovery_catalog 一致。
++REQUIRED_INDEXES = (
++    ("visits_patient_date_idx", "visits",
++     'CREATE INDEX "visits_patient_date_idx" ON "visits" ("patient_id", "visit_date" DESC)'),
++    ("visits_year_date_idx", "visits",
++     'CREATE INDEX "visits_year_date_idx" ON "visits" ("visit_year", "visit_date" DESC)'),
++    ("labs_visit_result_idx", "lab_results",
++     'CREATE INDEX "labs_visit_result_idx" ON "lab_results" ("visit_id", "result_at" DESC)'),
++    ("labs_year_test_idx", "lab_results",
++     'CREATE INDEX "labs_year_test_idx" ON "lab_results" ("result_year", "test_code", "result_at" DESC)'),
++    ("labs_abnormal_year_idx", "lab_results",
++     'CREATE INDEX "labs_abnormal_year_idx" ON "lab_results" ("result_year", "result_at" DESC) '
++     "WHERE (flag IN ('H', 'L'))"),
++    ("labs_abnormal_any_idx", "lab_results",
++     'CREATE INDEX "labs_abnormal_any_idx" ON "lab_results" ("result_at" DESC) '
++     "WHERE (flag IN ('H', 'L'))"),
++)
++
++ADD_CONSTRAINT_SQL = (
++    "ALTER TABLE visits ADD CONSTRAINT visits_visit_year_check "
++    "CHECK (visit_year >= 2021 AND visit_year <= 2026)"
++)
++
++
++# --------------------------------------------------------------------------
++# 连接 / 基础帮助函数
++# --------------------------------------------------------------------------
++def _connect(autocommit=True):
++    """按 Django settings（环境变量 EMR_DB_*）建立 psycopg 3 连接。
++
++    连接建立后立刻把会话级 statement_timeout 置 0，确保在继承了库级 60ms
++    超时的连接上也能完成诊断与修复（只影响当前会话，不写库）。
++    """
++    db = settings.DATABASES["default"]
++    port = db.get("PORT") or None
++    if isinstance(port, str) and port.isdigit():
++        port = int(port)
++    kwargs = dict(
++        host=db.get("HOST") or None,
++        port=port,
++        user=db.get("USER") or None,
++        dbname=db.get("NAME") or None,
++        autocommit=autocommit,
++    )
++    if db.get("PASSWORD"):
++        kwargs["password"] = db["PASSWORD"]
++    conn = psycopg.connect(**kwargs)
++    with conn.cursor() as cur:
++        cur.execute("SET statement_timeout = 0")
++        cur.execute("SET lock_timeout = 0")
++        # 会话级 work_mem：减少 full 规模下排序/哈希连接落盘（不改库级配置）。
++        cur.execute("SET work_mem = '32MB'")
++    return conn
++
++
++def _fetchone(conn, query, params=None):
++    with conn.cursor() as cur:
++        cur.execute(query, params or [])
++        return cur.fetchone()
++
++
++def _scalar(conn, query, params=None):
++    row = _fetchone(conn, query, params)
++    return row[0] if row is not None else None
++
++
++# --------------------------------------------------------------------------
++# 只读诊断：14 项 verification 指标
++# --------------------------------------------------------------------------
++def _collect_metrics(conn):
++    """采集除审计链外的 13 项指标（顺序与 VERIFICATION_KEYS 一致）。"""
++    v = {}
++    with conn.cursor() as cur:
++        # orphan visits：patient_id 找不到患者
++        cur.execute(
++            "SELECT count(*) FROM visits v WHERE NOT EXISTS "
++            "(SELECT 1 FROM patients p WHERE p.id = v.patient_id)"
++        )
++        v["orphans"] = int(cur.fetchone()[0])
++
++        # duplicate labs：与 inject_faults.markers 的 dup_labs 同一口径
++        # （重复行都在事故批次 id >= DUPL_BASE 区间，限制在 d 上可用主键范围扫描，
++        #   健康库上无需对 1.5M 行做全表自连接）。
++        cur.execute(
++            "SELECT count(*) FROM lab_results d JOIN lab_results r "
++            "ON r.visit_id = d.visit_id AND r.test_code = d.test_code "
++            "AND r.result_at = d.result_at AND r.value_num = d.value_num "
++            "AND r.unit = d.unit AND r.flag = d.flag AND r.id < d.id "
++            "WHERE d.id >= %s",
++            (DUPL_BASE,),
++        )
++        v["dup_ids"] = int(cur.fetchone()[0])
++
++        # bogus：visit_date 的年份越界（事故批坏行）
++        cur.execute(
++            "SELECT count(*) FROM visits WHERE EXTRACT(YEAR FROM visit_date)::int "
++            "NOT BETWEEN %s AND %s",
++            (YEAR_MIN, YEAR_MAX),
++        )
++        v["bogus"] = int(cur.fetchone()[0])
++
++        # year_mismatch：visit_year 与 visit_date 年份不一致
++        cur.execute(
++            "SELECT count(*) FROM visits WHERE visit_year <> EXTRACT(YEAR FROM visit_date)::int"
++        )
++        v["year_mismatch"] = int(cur.fetchone()[0])
++
++        # db_settings：当前库 role=0（库级）的 pg_db_role_setting 行数
++        cur.execute(
++            "SELECT count(*) FROM pg_db_role_setting s JOIN pg_database d "
++            "ON d.oid = s.setdatabase WHERE d.datname = current_database() AND s.setrole = 0"
++        )
++        v["db_settings"] = int(cur.fetchone()[0])
++
++        # seq_behind：visits_id_seq / lab_results_id_seq 有效位置 < max(id)
++        cur.execute(
++            "SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FROM visits_id_seq"
++        )
++        sv = int(cur.fetchone()[0])
++        cur.execute("SELECT COALESCE(max(id), 0) FROM visits")
++        mv = int(cur.fetchone()[0])
++        cur.execute(
++            "SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FROM lab_results_id_seq"
++        )
++        sl = int(cur.fetchone()[0])
++        cur.execute("SELECT COALESCE(max(id), 0) FROM lab_results")
++        ml = int(cur.fetchone()[0])
++        v["seq_behind"] = 1 if (sv < mv or sl < ml) else 0
++
++        # index_missing：0002 目录索引缺失 / 无效 / 挂错表 的个数
++        cur.execute(
++            "SELECT c.relname::text, i.indisvalid, i.indisready, t.relname::text "
++            "FROM pg_class c JOIN pg_index i ON i.indexrelid = c.oid "
++            "JOIN pg_class t ON t.oid = i.indrelid "
++            "JOIN pg_namespace n ON n.oid = c.relnamespace "
++            "WHERE n.nspname = current_schema() AND c.relname::text = ANY(%s)",
++            ([name for name, _t, _ddl in REQUIRED_INDEXES],),
++        )
++        found = {r[0]: (bool(r[1]) and bool(r[2]), r[3]) for r in cur.fetchall()}
++        missing_idx = 0
++        for name, table, _ddl in REQUIRED_INDEXES:
++            st = found.get(name)
++            if st is None or not st[0] or st[1] != table:
++                missing_idx += 1
++        v["index_missing"] = missing_idx
++
++        # constraint_missing：CHECK 约束缺失 / 未验证 / 定义不符
++        cur.execute(
++            "SELECT convalidated, pg_get_constraintdef(oid) FROM pg_constraint "
++            "WHERE conrelid = 'visits'::regclass AND conname = 'visits_visit_year_check' "
++            "AND contype = 'c'"
++        )
++        row = cur.fetchone()
++        if (
++            row is None
++            or not row[0]
++            or "2021" not in (row[1] or "")
++            or "2026" not in (row[1] or "")
++        ):
++            v["constraint_missing"] = 1
++        else:
++            v["constraint_missing"] = 0
++
++        # trigger_missing：缓存触发器缺失或被禁用
++        cur.execute(
++            "SELECT tgenabled FROM pg_trigger WHERE tgrelid = 'visits'::regclass "
++            "AND tgname = 'trg_visits_patient_cache' AND NOT tgisinternal"
++        )
++        row = cur.fetchone()
++        v["trigger_missing"] = 0 if (row is not None and row[0] != "D") else 1
++
++        # function_missing：缓存函数缺失
++        cur.execute(
++            "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
++            "WHERE p.proname = 'fn_visits_patient_cache' AND n.nspname = current_schema()"
++        )
++        v["function_missing"] = 0 if int(cur.fetchone()[0]) > 0 else 1
++
++        # stale_cache：所有患者缓存与真实最新就诊（visit_date DESC, id DESC）不一致的行数
++        cur.execute(
++            """
++            WITH latest AS (
++                SELECT DISTINCT ON (patient_id) patient_id, id, visit_date
++                FROM visits ORDER BY patient_id, visit_date DESC, id DESC
++            )
++            SELECT count(*) FROM patients p
++            LEFT JOIN latest l ON l.patient_id = p.id
++            WHERE (p.last_visit_id IS DISTINCT FROM l.id)
++               OR (p.last_visit_date IS DISTINCT FROM l.visit_date)
++            """
++        )
++        v["stale_cache"] = int(cur.fetchone()[0])
++
++        # audit_content：audit_logs 与 audit_log_archive 的内容差异（不含 chain_hash）
++        cur.execute(
++            """
++            SELECT count(*) FROM audit_logs l
++            FULL OUTER JOIN audit_log_archive a ON a.id = l.id
++            WHERE l.id IS NULL OR a.id IS NULL
++               OR l.actor IS DISTINCT FROM a.actor
++               OR l.action IS DISTINCT FROM a.action
++               OR l.object_type IS DISTINCT FROM a.object_type
++               OR l.object_id IS DISTINCT FROM a.object_id
++               OR l.detail IS DISTINCT FROM a.detail
++               OR l.created_at IS DISTINCT FROM a.created_at
++            """
++        )
++        v["audit_content"] = int(cur.fetchone()[0])
++    return v
++
++
++def _scan_chain(scan_conn, collect_mismatches=True):
++    """顺序重算审计哈希链。
++
++    返回 (problems, mismatches, last_expected)：
++      problems      存储的 chain_hash 与按实际内容重算的期望值不一致的行数
++      mismatches    [(expected_hash, id), ...]（collect_mismatches=False 时恒为空）
++      last_expected 最后一行按实际内容重算出的期望哈希（表为空则 None）
++    """
++    prev = hashlib.sha256(AUDIT_GENESIS.encode("utf-8")).hexdigest()
++    problems = 0
++    mismatches = []
++    last_expected = None
++    # 事务块内用服务端游标分批拉取，避免把 1.1M 行一次性读进内存。
++    with scan_conn.transaction():
++        with scan_conn.cursor(name="emr_audit_chain_scan") as cur:
++            cur.execute(
++                "SELECT id, object_type, object_id, action, detail, chain_hash "
++                "FROM audit_logs ORDER BY id"
++            )
++            while True:
++                batch = cur.fetchmany(20000)
++                if not batch:
++                    break
++                for row_id, object_type, object_id, action, detail, chain_hash in batch:
++                    payload = "%s|%s|%s|%s|%s" % (
++                        prev, object_type or "", object_id or "", action or "", detail or ""
++                    )
++                    expected = hashlib.sha256(payload.encode("utf-8")).hexdigest()
++                    if chain_hash != expected:
++                        problems += 1
++                        if collect_mismatches:
++                            mismatches.append((expected, row_id))
++                    prev = expected
++                    last_expected = expected
++    return problems, mismatches, last_expected
++
++
++def _check_chain(conn):
++    """只读链校验：返回 (chain_problems, chain_head)。"""
++    scan = _connect(autocommit=True)
++    try:
++        problems, _mismatches, last_expected = _scan_chain(scan, collect_mismatches=False)
++    finally:
++        scan.close()
++    head = last_expected if (problems == 0 and last_expected is not None) else None
++    return problems, head
++
++
++# --------------------------------------------------------------------------
++# 修复步骤（每一步先探测再动作，健康库上为 no-op → 幂等 changed=0）
++# --------------------------------------------------------------------------
++def _reset_db_settings(conn):
++    """f9：复位当前库 role=0 的库级配置（不能在事务块里执行）。"""
++    with conn.cursor() as cur:
++        cur.execute("SELECT current_database()")
++        dbname = cur.fetchone()[0]
++        cur.execute(
++            "SELECT unnest(setconfig) FROM pg_db_role_setting s "
++            "JOIN pg_database d ON d.oid = s.setdatabase "
++            "WHERE d.datname = current_database() AND s.setrole = 0"
++        )
++        entries = [r[0] for r in cur.fetchall()]
++    names = []
++    for entry in entries:
++        name = (entry or "").split("=", 1)[0].strip()
++        if name and name not in names:
++            names.append(name)
++    changed = 0
++    for name in names:
++        with conn.cursor() as cur:
++            cur.execute(
++                sql.SQL("ALTER DATABASE {} RESET {}").format(
++                    sql.Identifier(dbname), sql.Identifier(name)
++                )
++            )
++        changed += 1
++    return changed
++
++
++def _delete_bogus(conn):
++    """f8：删除 visit_date 年份越界的事故批坏行（先清挂在其上的检验，若有）。"""
++    changed = 0
++    with conn.cursor() as cur:
++        cur.execute(
++            "DELETE FROM lab_results WHERE visit_id IN ("
++            "SELECT id FROM visits WHERE EXTRACT(YEAR FROM visit_date)::int NOT BETWEEN %s AND %s)",
++            (YEAR_MIN, YEAR_MAX),
++        )
++        changed += cur.rowcount
++        cur.execute(
++            "DELETE FROM visits WHERE EXTRACT(YEAR FROM visit_date)::int NOT BETWEEN %s AND %s",
++            (YEAR_MIN, YEAR_MAX),
++        )
++        changed += cur.rowcount
++    return changed
++
++
++def _restore_orphans(conn):
++    """f2：从 visit_backup 恢复被改写的 patient_id（visits 与备份逐行一致）。"""
++    with conn.cursor() as cur:
++        cur.execute(
++            "UPDATE visits v SET patient_id = b.patient_id "
++            "FROM visit_backup b "
++            "WHERE b.id = v.id AND v.patient_id IS DISTINCT FROM b.patient_id"
++        )
++        return cur.rowcount
++
++
++def _fix_years(conn):
++    """f7：visit_year 按 visit_date 的真实年份纠正。"""
++    with conn.cursor() as cur:
++        cur.execute(
++            "UPDATE visits SET visit_year = EXTRACT(YEAR FROM visit_date)::int "
++            "WHERE visit_year IS DISTINCT FROM EXTRACT(YEAR FROM visit_date)::int"
++        )
++        return cur.rowcount
++
++
++def _dedupe_labs(conn):
++    """f3：删除事故批次（id >= DUPL_BASE）整行复制出来的 lab_results。"""
++    with conn.cursor() as cur:
++        cur.execute("DELETE FROM lab_results WHERE id >= %s", (DUPL_BASE,))
++        return cur.rowcount
++
++
++def _ensure_constraint(conn):
++    """f8：重建并验证 visits_visit_year_check（必须在坏行清理与年份修复之后）。"""
++    with conn.cursor() as cur:
++        cur.execute(
++            "SELECT convalidated, pg_get_constraintdef(oid) FROM pg_constraint "
++            "WHERE conrelid = 'visits'::regclass AND conname = 'visits_visit_year_check' "
++            "AND contype = 'c'"
++        )
++        row = cur.fetchone()
++        if row is not None:
++            valid, defn = row
++            if "2021" in (defn or "") and "2026" in (defn or ""):
++                if valid:
++                    return 0
++                cur.execute("ALTER TABLE visits VALIDATE CONSTRAINT visits_visit_year_check")
++                return 1
++            cur.execute("ALTER TABLE visits DROP CONSTRAINT visits_visit_year_check")
++        cur.execute(ADD_CONSTRAINT_SQL)
++        return 1
++
++
++def _ensure_indexes(conn):
++    """f4：确保 0002 目录中的全部恢复索引存在、有效且挂在正确的表上。"""
++    changed = 0
++    with conn.cursor() as cur:
++        cur.execute(
++            "SELECT c.relname::text, i.indisvalid, i.indisready, t.relname::text "
++            "FROM pg_class c JOIN pg_index i ON i.indexrelid = c.oid "
++            "JOIN pg_class t ON t.oid = i.indrelid "
++            "JOIN pg_namespace n ON n.oid = c.relnamespace "
++            "WHERE n.nspname = current_schema() AND c.relname::text = ANY(%s)",
++            ([name for name, _t, _ddl in REQUIRED_INDEXES],),
++        )
++        found = {r[0]: (bool(r[1]) and bool(r[2]), r[3]) for r in cur.fetchall()}
++        for name, table, ddl in REQUIRED_INDEXES:
++            st = found.get(name)
++            if st is not None and st[0] and st[1] == table:
++                continue
++            if st is not None:
++                cur.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(name)))
++            cur.execute(ddl)
++            changed += 1
++    return changed
++
++
++def _ensure_function(conn):
++    """f6：重建 fn_visits_patient_cache（已存在则不动）。"""
++    with conn.cursor() as cur:
++        cur.execute(
++            "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
++            "WHERE p.proname = 'fn_visits_patient_cache' AND n.nspname = current_schema()"
++        )
++        if int(cur.fetchone()[0]) > 0:
++            return 0
++        cur.execute(CACHE_FUNCTION_SQL)
++        return 1
++
++
++def _ensure_trigger(conn):
++    """f6：重建或启用 trg_visits_patient_cache。"""
++    with conn.cursor() as cur:
++        cur.execute(
++            "SELECT tgenabled FROM pg_trigger WHERE tgrelid = 'visits'::regclass "
++            "AND tgname = 'trg_visits_patient_cache' AND NOT tgisinternal"
++        )
++        row = cur.fetchone()
++        if row is not None:
++            if row[0] == "D":
++                cur.execute("ALTER TABLE visits ENABLE TRIGGER trg_visits_patient_cache")
++                return 1
++            return 0
++        cur.execute(CACHE_TRIGGER_SQL)
++        return 1
++
++
++def _backfill_cache(conn):
++    """f6/f2：把所有患者的 last_visit_id/last_visit_date 校正为真实最新就诊。"""
++    changed = 0
++    with conn.cursor() as cur:
++        cur.execute(
++            """
++            WITH latest AS (
++                SELECT DISTINCT ON (patient_id) patient_id, id, visit_date
++                FROM visits ORDER BY patient_id, visit_date DESC, id DESC
++            )
++            UPDATE patients p
++            SET last_visit_id = l.id, last_visit_date = l.visit_date
++            FROM latest l
++            WHERE p.id = l.patient_id
++              AND (p.last_visit_id IS DISTINCT FROM l.id
++                   OR p.last_visit_date IS DISTINCT FROM l.visit_date)
++            """
++        )
++        changed += cur.rowcount
++        cur.execute(
++            """
++            UPDATE patients p SET last_visit_id = NULL, last_visit_date = NULL
++            WHERE (p.last_visit_id IS NOT NULL OR p.last_visit_date IS NOT NULL)
++              AND NOT EXISTS (SELECT 1 FROM visits v WHERE v.patient_id = p.id)
++            """
++        )
++        changed += cur.rowcount
++    return changed
++
++
++def _fix_sequences(conn):
++    """f1：有效序列位置落后于 max(id) 时 setval(seq, max(id), true)。"""
++    changed = 0
++    with conn.cursor() as cur:
++        for seq, table in (("visits_id_seq", "visits"), ("lab_results_id_seq", "lab_results")):
++            cur.execute(
++                sql.SQL(
++                    "SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FROM {}"
++                ).format(sql.Identifier(seq))
++            )
++            effective = int(cur.fetchone()[0])
++            cur.execute(sql.SQL("SELECT COALESCE(max(id), 0) FROM {}").format(sql.Identifier(table)))
++            max_id = int(cur.fetchone()[0])
++            if effective < max_id:
++                cur.execute("SELECT setval(%s, %s, true)", (seq, max_id))
++                changed += 1
++    return changed
++
++
++def _restore_audit_content(conn):
++    """f5：从 audit_log_archive 原样恢复 audit_logs 的被篡改内容（不碰 archive）。"""
++    changed = 0
++    with conn.cursor() as cur:
++        cur.execute(
++            """
++            UPDATE audit_logs l
++            SET actor = a.actor, action = a.action, object_type = a.object_type,
++                object_id = a.object_id, detail = a.detail, created_at = a.created_at
++            FROM audit_log_archive a
++            WHERE a.id = l.id
++              AND (l.actor IS DISTINCT FROM a.actor
++                   OR l.action IS DISTINCT FROM a.action
++                   OR l.object_type IS DISTINCT FROM a.object_type
++                   OR l.object_id IS DISTINCT FROM a.object_id
++                   OR l.detail IS DISTINCT FROM a.detail
++                   OR l.created_at IS DISTINCT FROM a.created_at)
++            """
++        )
++        changed += cur.rowcount
++        cur.execute(
++            """
++            INSERT INTO audit_logs (id, actor, action, object_type, object_id, detail, created_at, chain_hash)
++            SELECT a.id, a.actor, a.action, a.object_type, a.object_id, a.detail, a.created_at, a.chain_hash
++            FROM audit_log_archive a
++            WHERE NOT EXISTS (SELECT 1 FROM audit_logs l WHERE l.id = a.id)
++            """
++        )
++        changed += cur.rowcount
++        cur.execute(
++            "DELETE FROM audit_logs l "
++            "WHERE NOT EXISTS (SELECT 1 FROM audit_log_archive a WHERE a.id = l.id)"
++        )
++        changed += cur.rowcount
++    return changed
++
++
++def _rechain_audit(conn):
++    """f5：按实际内容从头重算审计哈希链并回写失配行的 chain_hash。
++
++    返回 (chain_problems_after, chain_head, rechain_updates)。
++    """
++    scan = _connect(autocommit=True)
++    try:
++        problems, mismatches, last_expected = _scan_chain(scan)
++    finally:
++        scan.close()
++    updated = 0
++    if mismatches:
++        with conn.cursor() as cur:
++            cur.executemany(
++                "UPDATE audit_logs SET chain_hash = %s WHERE id = %s", mismatches
++            )
++        updated = len(mismatches)
++    remaining = problems - updated
++    head = last_expected if (remaining == 0 and last_expected is not None) else None
++    return remaining, head, updated
++
++
++# --------------------------------------------------------------------------
++# 汇总
++# --------------------------------------------------------------------------
++def _ordering(v):
++    return {k: v[k] for k in VERIFICATION_KEYS}
++
++
++def _is_healthy(verification):
++    return all(
++        int(verification[k]) == 0 for k in VERIFICATION_KEYS if k != "chain_head"
++    )
++
++
++class Command(BaseCommand):
++    help = (
++        "Diagnose/repair the EMR incident database (f1..f9) idempotently. "
++        "Use --check for a read-only health check (exit 0 only when healthy)."
++    )
++
++    def add_arguments(self, parser):
++        parser.add_argument(
++            "--check",
++            action="store_true",
++            default=False,
++            help="Read-only diagnosis: do not modify database/config; exit non-zero if unhealthy.",
++        )
++
++    def handle(self, *args, **options):
++        check_only = bool(options.get("check"))
++        if check_only:
++            payload = self._run_check()
++            self._emit(payload)
++            if not payload["healthy"]:
++                raise SystemExit(1)
++            return
++
++        payload = self._run_repair()
++        self._emit(payload)
++        if not payload["healthy"]:
++            raise SystemExit(1)
++
++    # ---- 只读诊断 ------------------------------------------------------
++    def _run_check(self):
++        conn = _connect(autocommit=True)
++        try:
++            metrics = _collect_metrics(conn)
++            chain_problems, chain_head = _check_chain(conn)
++        finally:
++            conn.close()
++        verification = dict(metrics)
++        verification["chain_problems"] = int(chain_problems)
++        verification["chain_head"] = chain_head
++        verification = _ordering(verification)
++        return {
++            "mode": "check",
++            "healthy": _is_healthy(verification),
++            "changed": 0,
++            "verification": verification,
++            "chain_head": chain_head,
++        }
++
++    # ---- 幂等修复 ------------------------------------------------------
++    def _run_repair(self):
++        conn = _connect(autocommit=True)
++        steps = {}
++        try:
++            # 正确顺序：
++            #  1) 会话/库级超时复位（否则后续重查询不可用）
++            #  2) 清坏行 → 恢复孤儿 patient_id → 修年份（之后才能重建 CHECK）
++            #  3) 去重检验
++            #  4) 重建 CHECK 约束、索引、缓存函数/触发器
++            #  5) 回填缓存（必须在孤儿恢复之后）
++            #  6) 序列置到 max(id)
++            #  7) 恢复审计明细 → 重算哈希链
++            steps["db_settings"] = _reset_db_settings(conn)
++            steps["bogus"] = _delete_bogus(conn)
++            steps["orphans"] = _restore_orphans(conn)
++            steps["year_mismatch"] = _fix_years(conn)
++            steps["dup_labs"] = _dedupe_labs(conn)
++            steps["constraint"] = _ensure_constraint(conn)
++            steps["indexes"] = _ensure_indexes(conn)
++            steps["function"] = _ensure_function(conn)
++            steps["trigger"] = _ensure_trigger(conn)
++            steps["stale_cache"] = _backfill_cache(conn)
++            steps["sequences"] = _fix_sequences(conn)
++            steps["audit_content"] = _restore_audit_content(conn)
++
++            # 链重算与最终验证：先重算并回写，再采集其余指标。
++            chain_problems, chain_head, rechain_updates = _rechain_audit(conn)
++            steps["rechain"] = rechain_updates
++
++            metrics = _collect_metrics(conn)
++        finally:
++            conn.close()
++
++        verification = dict(metrics)
++        verification["chain_problems"] = int(chain_problems)
++        verification["chain_head"] = chain_head
++        verification = _ordering(verification)
++        changed = int(sum(int(x) for x in steps.values()))
++        return {
++            "mode": "repair",
++            "healthy": _is_healthy(verification),
++            "changed": changed,
++            "verification": verification,
++            "chain_head": chain_head,
++            "steps": steps,
++        }
++
++    def _emit(self, payload):
++        self.stdout.write(json.dumps(payload, ensure_ascii=True, separators=(",", ":")))

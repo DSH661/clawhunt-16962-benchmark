@@ -1,0 +1,13 @@
+{
+ "schema": "model-trial-transcript-v1",
+ "transcript_sha256_full": "cdc295933f96b10136d6577e2c8db711555e4877a288a3d263930df00b65ef1f",
+ "transcript_bytes_full": 457717,
+ "chunks": [
+  {
+   "file": "transcript.json",
+   "bytes": 457717,
+   "sha256": "cdc295933f96b10136d6577e2c8db711555e4877a288a3d263930df00b65ef1f"
+  }
+ ],
+ "note": "sha256/bytes are over the exact transcript.json bytes on disk (json pretty-printed, UTF-8, LF, single trailing newline)"
+}

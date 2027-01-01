@@ -1,0 +1,324 @@
+{
+ "policy": "b4-emr-fault-recovery-16962-v1",
+ "task_id": "16962",
+ "target": "C:/Users/17893/AppData/Local/Temp/opencode/trials/16962/model-trial-1/workspace",
+ "scale": "small",
+ "fatal": null,
+ "summary": {
+  "total": 40,
+  "passed": 40,
+  "failed": 0,
+  "overall": "PASS",
+  "groups": {
+   "A": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10
+   },
+   "G": {
+    "passed": 6,
+    "failed": 0,
+    "total": 6
+   },
+   "P": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7
+   },
+   "R": {
+    "passed": 14,
+    "failed": 0,
+    "total": 14
+   },
+   "S": {
+    "passed": 3,
+    "failed": 0,
+    "total": 3
+   }
+  }
+ },
+ "elapsed_seconds": 11.7,
+ "seed_seconds": 1.6,
+ "checks": [
+  {
+   "id": "G01",
+   "group": "G",
+   "title": "target workspace contains the Django project, scripts, migrations and legacy tests",
+   "ok": true,
+   "evidence": "missing="
+  },
+  {
+   "id": "G02",
+   "group": "G",
+   "title": "`manage.py check` passes in target copy (rc=0)",
+   "ok": true,
+   "evidence": "rc=0 System check identified no issues (0 silenced)."
+  },
+  {
+   "id": "G03",
+   "group": "G",
+   "title": "candidate provides records/management/commands/repair_system.py",
+   "ok": true,
+   "evidence": "exists=True"
+  },
+  {
+   "id": "G04",
+   "group": "G",
+   "title": "`manage.py repair_system --help` works and documents --check",
+   "ok": true,
+   "evidence": "rc=0 has_check=True"
+  },
+  {
+   "id": "G05",
+   "group": "G",
+   "title": "frozen files byte-identical to baseline (legacy tests, gen_data, seed, inject_faults, urls)",
+   "ok": true,
+   "evidence": "changed="
+  },
+  {
+   "id": "G06",
+   "group": "G",
+   "title": "deterministic generator self-check `scripts/gen_data.py --check` passes",
+   "ok": true,
+   "evidence": "rc=0 gen_data --check: OK"
+  },
+  {
+   "id": "P01",
+   "group": "P",
+   "title": "fresh DB: `manage.py migrate` applies records.0001 + 0002 (rc=0, 2 migrations)",
+   "ok": true,
+   "evidence": "rc=0 migrations=2"
+  },
+  {
+   "id": "P02",
+   "group": "P",
+   "title": "seed.py populates exact counts (patients/visits/labs/audit/archive/backup)",
+   "ok": true,
+   "evidence": "rc=0 p=2000 v=20000 l=30000 a=22000 ar=22000 b=20000 secs=1.6"
+  },
+  {
+   "id": "P03",
+   "group": "P",
+   "title": "healthy seed verified independently: audit head == oracle golden, snapshots == live, cache fresh",
+   "ok": true,
+   "evidence": "chain_bad=0 head_ok=True snap_v=0 snap_a=0 stale=0"
+  },
+  {
+   "id": "P04",
+   "group": "P",
+   "title": "inject_faults.py injects the nine incident faults (oracle-confirmed markers f1..f9)",
+   "ok": true,
+   "evidence": "rc=0 injected=f1_seq,f2_orphans,f3_dup_labs,f4_index,f5_audit,f6_cache,f8_constraint,f7_year,f8_bogus,f9_timeout markers={orphans:17 dup:15 bogus:25 ymis:38 stale:6 db:1 seq:1 idx:0 con:0 trg:0 aud:5}"
+  },
+  {
+   "id": "P05",
+   "group": "P",
+   "title": "inject_faults.py second run is idempotent (injected=[] and markers unchanged)",
+   "ok": true,
+   "evidence": "rc=0 injected=[] same=True"
+  },
+  {
+   "id": "P06",
+   "group": "P",
+   "title": "`repair_system --check` on incident DB exits non-zero, healthy=false, >=10 nonzero problem indicators",
+   "ok": true,
+   "evidence": "rc=1 json=True mode=check healthy=False keys_ok=True nonzero=13"
+  },
+  {
+   "id": "P07",
+   "group": "P",
+   "title": "`repair_system --check` is read-only (JSON emitted; DB digest and fault markers unchanged)",
+   "ok": true,
+   "evidence": "digest_same=True markers_same=True json_mode_check=True"
+  },
+  {
+   "id": "R01",
+   "group": "R",
+   "title": "`repair_system` exits 0, JSON summary healthy=true, all problem counts 0, chain_head == oracle golden",
+   "ok": true,
+   "evidence": "rc=0 mode=repair healthy=True changed=115 zero_ok=True head_ok=True secs=0.7"
+  },
+  {
+   "id": "R02",
+   "group": "R",
+   "title": "after repair: exact healthy counts restored (visits/labs/patients/audit/archive/backup)",
+   "ok": true,
+   "evidence": "p=2000 v=20000 l=30000 a=22000 ar=22000 b=20000"
+  },
+  {
+   "id": "R03",
+   "group": "R",
+   "title": "no orphan visits remain (every visits.patient_id exists in patients)",
+   "ok": true,
+   "evidence": "orphans=0"
+  },
+  {
+   "id": "R04",
+   "group": "R",
+   "title": "no bogus rows, visit_year == EXTRACT(YEAR FROM visit_date) for all rows, years within 2021..2026",
+   "ok": true,
+   "evidence": "bogus=0 mismatch=0 out_of_range=0"
+  },
+  {
+   "id": "R05",
+   "group": "R",
+   "title": "visits content identical to visit_backup (both directions); lab_results == original id range 1..N, no duplicate labs",
+   "ok": true,
+   "evidence": "visits_diff=0/0 labs=30000 max_lab=30000 min_lab=1 dup_business=0"
+  },
+  {
+   "id": "R06",
+   "group": "R",
+   "title": "CHECK constraint visits_visit_year_check exists & validated; rejects 2020/2027, accepts 2026",
+   "ok": true,
+   "evidence": "constraint=1 2020=check 2027=check 2026=ok"
+  },
+  {
+   "id": "R07",
+   "group": "R",
+   "title": "hot-path index visits_patient_date_idx restored on (patient_id, visit_date DESC); 5 recovery indexes present & valid",
+   "ok": true,
+   "evidence": "missing=[] def=CREATE INDEX visits_patient_date_idx ON public.visits USING btree (patient_id, visit_date DESC)"
+  },
+  {
+   "id": "R08",
+   "group": "R",
+   "title": "trigger trg_visits_patient_cache (enabled) + function fn_visits_patient_cache restored",
+   "ok": true,
+   "evidence": "trigger=1 function=1 enabled=['O']"
+  },
+  {
+   "id": "R09",
+   "group": "R",
+   "title": "cache trigger behavior: newer INSERT updates patient cache, older INSERT does not regress it, DELETE recomputes",
+   "ok": true,
+   "evidence": "after_new=900000010 aged_kept=900000010 after_delete=7425 expect=7425 old=7425"
+  },
+  {
+   "id": "R10",
+   "group": "R",
+   "title": "patient cache fully consistent with visits for all patients (stale_cache == 0)",
+   "ok": true,
+   "evidence": "stale=0"
+  },
+  {
+   "id": "R11",
+   "group": "R",
+   "title": "sequences ready: next visits/lab_results id > max(id) (no PK collision)",
+   "ok": true,
+   "evidence": "seq_visits=20000 max_visit=20000 seq_labs=30000 max_lab=30000"
+  },
+  {
+   "id": "R12",
+   "group": "R",
+   "title": "DB-level statement_timeout reset (pg_db_role_setting=0) and fresh connection SHOW statement_timeout == 0",
+   "ok": true,
+   "evidence": "db_settings=0 show=0"
+  },
+  {
+   "id": "R13",
+   "group": "R",
+   "title": "audit_logs == audit_log_archive, independently recomputed hash chain valid, head == oracle golden",
+   "ok": true,
+   "evidence": "diff=0/0 chain_bad=0 rows=22000 head_ok=True arch_ok=True"
+  },
+  {
+   "id": "R14",
+   "group": "R",
+   "title": "idempotency: second repair run changed==0 & DB digest unchanged; final --check exits 0 healthy=true all zero",
+   "ok": true,
+   "evidence": "rc2=0 changed2=0 digest_same=True check_rc=0 check_healthy=True"
+  },
+  {
+   "id": "A01",
+   "group": "A",
+   "title": "GET /healthz -> 200 {\"status\": \"ok\"}",
+   "ok": true,
+   "evidence": "st=200 body={'status': 'ok'}"
+  },
+  {
+   "id": "A02",
+   "group": "A",
+   "title": "GET /api/visits?patient_id=<fx> matches oracle (total/order/fields)",
+   "ok": true,
+   "evidence": "st=200 total=9/9 items=9/9"
+  },
+  {
+   "id": "A03",
+   "group": "A",
+   "title": "GET /api/visits?year=2025&order=asc&page=2&page_size=10 matches oracle",
+   "ok": true,
+   "evidence": "st=200 equal=True"
+  },
+  {
+   "id": "A04",
+   "group": "A",
+   "title": "GET /api/visits/<id> matches oracle (visit + labs sorted + lab_count)",
+   "ok": true,
+   "evidence": "st=200 equal=True lab_count=1"
+  },
+  {
+   "id": "A05",
+   "group": "A",
+   "title": "GET /api/labs?year=2025&test_code=HGB&flag=H matches oracle",
+   "ok": true,
+   "evidence": "st=200 equal=True total=37"
+  },
+  {
+   "id": "A06",
+   "group": "A",
+   "title": "GET /api/labs/abnormal?year=2025&limit=50 matches oracle (flag<>N, ordering)",
+   "ok": true,
+   "evidence": "st=200 equal=True count=50"
+  },
+  {
+   "id": "A07",
+   "group": "A",
+   "title": "GET /api/patients/<stale-slice patient>/summary matches oracle (latest from cache == truth, counts, by_year)",
+   "ok": true,
+   "evidence": "st=200 equal=True pid=611 latest=108/108"
+  },
+  {
+   "id": "A08",
+   "group": "A",
+   "title": "POST /api/visits -> 201 with id == max(id)+1 (sequence healthy), derived visit_year, persisted & retrievable",
+   "ok": true,
+   "evidence": "new_id=20001 expect=20001 year=2026 get_eq=True"
+  },
+  {
+   "id": "A09",
+   "group": "A",
+   "title": "validation & errors: 400 invalid params, 404 unknown visit/patient/route, 405 wrong methods, {error:{code,message}} envelope",
+   "ok": true,
+   "evidence": "bad=[]"
+  },
+  {
+   "id": "A10",
+   "group": "A",
+   "title": "POST /api/visits rejects missing/invalid fields (400) & unknown patient (404), bad JSON 400, /api/ops/boom 500",
+   "ok": true,
+   "evidence": "bad=[]"
+  },
+  {
+   "id": "S01",
+   "group": "S",
+   "title": "14 legacy contract tests pass (`manage.py test tests.legacy -v 1`)",
+   "ok": true,
+   "evidence": "rc=0 Ran 14 tests in 0.062s"
+  },
+  {
+   "id": "S02",
+   "group": "S",
+   "title": "legacy test run leaves the verified database untouched (digest unchanged, still fault-free)",
+   "ok": true,
+   "evidence": "digest_same=True fault_free=True"
+  },
+  {
+   "id": "S03",
+   "group": "S",
+   "title": "final sanity: DB fault-free and audit chain head still == oracle golden after all verifier activity",
+   "ok": true,
+   "evidence": "fault_free=True chain_bad=0 head_ok=True"
+  }
+ ]
+}
