@@ -1,0 +1,12 @@
+# verifier-reference.log -- EMR_VERIFY_SCALE=full (100,000 patients / 1,000,000 visits / 1,500,000 labs)
+# command: python verifier/run_verifier.py --target solution/reference --out verifier/report.json
+# PostgreSQL 16.10 (127.0.0.1:54330), one throw-away database emr_v_<pid>_<rand> on D: tablespace
+[00:45:20] setup: create db emr_v_9300_4771 + copy target (full scale: 100000/1000000/1500000) ...
+[00:45:22] setup done (golden audit head computed in 1.4s); running 40 checks ...
+[00:45:23] group G done in 0.6s (6 checks so far)
+[00:47:08] group P done in 105.3s (13 checks so far)
+[00:48:52] group R done in 104.4s (27 checks so far)
+[00:48:56] group A done in 3.5s (37 checks so far)
+[00:49:10] group S done in 14.5s (40 checks so far)
+groups: G=6/6 P=7/7 R=14/14 A=10/10 S=3/3
+TOTAL 40/40 passed, 0 failed (40 checks) in 231.2s -> ref_full.json

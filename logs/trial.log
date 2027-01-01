@@ -1,0 +1,6 @@
+trial started 2027-01-01T16:56:48Z
+tier empty   overall=FAIL passed=16/40 failed=24 elapsed=146.7s
+tier partial overall=FAIL passed=34/40 failed=6 elapsed=10.8s
+tier full    overall=PASS passed=40/40 failed=0 elapsed=231.2s
+model-trial opencode-go overall=PASS passed=40/40 failed=0 session=ses_d2deab4e7ffe4m4iUmzd8INETJ
+TRIAL empty=FAIL partial=FAIL full=PASS model_recorded=True -> OK

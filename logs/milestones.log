@@ -1,0 +1,16 @@
+{"id": "M1", "name": "incident reproduction (initial workspace, small scale) + 14 legacy tests", "ok": true, "details": {"migrate_rc": 0, "seed_rc": 0, "inject_rc": 0, "markers_present": true, "orphans": 17, "dup_ids": 15, "bogus": 25, "db_settings": 1, "legacy_ok": true, "gen_data_ok": true, "docs_ok": true}}
+[M1] PASS
+  -> checkpoint_m1.py rc=0 (4.3s)
+{"id": "M2", "name": "reference repair: healthy + golden chain head + idempotent (small)", "ok": true, "details": {"files_ok": true, "migrate_rc": 0, "seed_rc": 0, "inject_rc": 0, "repair1_rc": 0, "repair1_changed": 113, "repair1_healthy": true, "repair1_zero": true, "repair1_head_ok": true, "repair2_rc": 0, "repair2_changed": 0, "check_rc": 0, "check_healthy": true, "fault_free": true, "visits_eq_backup_diff": 0}}
+[M2] PASS
+  -> checkpoint_m2.py rc=0 (6.8s)
+{"id": "M3", "name": "verifier reports (reference 40/40, starter 16/40 full) + ALT/S1-S8 discrimination + 12 killed mutants", "ok": true, "details": {"files": true, "reference": true, "starter": true, "variants": true, "discrimination": true, "mutation": true}}
+[M3] PASS
+  -> checkpoint_m3.py rc=0 (0.1s)
+{"id": "M4", "name": "package docs/provenance/rubric/records/audit/trial/logs complete", "ok": true, "details": {"task_md": true, "instruction": true, "docs": true, "design": true, "benchmarks": true, "rubric": true, "license": true, "sources": true, "provenance": true, "records": true, "milestones": true, "audit": true, "trial": true, "model_trial": true, "logs": true}}
+[M4] PASS
+  -> checkpoint_m4.py rc=0 (0.1s)
+{"id": "M5", "name": "end-to-end (small): fresh verifier reference 40/40 + initial 18/40 + reference patch byte-identical", "ok": true, "details": {"ref_summary": "TOTAL 40/40 passed, 0 failed (40 checks) in 14.6s -> ref.json", "ini_summary": "failed: G03, G04, P06, P07, R01, R02, R03, R04, R05, R06, R07, R08, R09, R10, R11, R12, R13, R14, A07, A08, S02, S03", "ref_ok": true, "ini_ok": true, "patch_apply_rc": 0, "patch_diffs": [], "patch_ok": true}}
+[M5] PASS
+  -> checkpoint_m5.py rc=0 (23.4s)
+MILESTONES 5/5 OK

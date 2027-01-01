@@ -1,0 +1,54 @@
+# incident-repro.log — 真实实测（small scale 2,000/20,000/30,000, PostgreSQL 16.10, workspace=solution/reference 即 initial+参考修复入口）
+
+$ manage.py migrate --noinput
+Operations to perform:
+  Apply all migrations: records
+Running migrations:
+  Applying records.0001_initial... OK
+  Applying records.0002_recovery_catalog... OK
+[rc=0 elapsed=0.51s]
+
+$ scripts/gen_data.py --check
+{"digest": {"patients_200": "c56b6046efe190ff", "visits_200": "7c6cbc8edaa58411", "labs_200": "a2b4e403f5bc3d84"}, "expected": {"patients_200": "c56b6046efe190ff", "visits_200": "7c6cbc8edaa58411", "labs_200": "a2b4e403f5bc3d84"}, "ok": true}
+gen_data --check: OK
+[rc=0 elapsed=0.07s]
+
+$ scripts/seed.py --scale small
+seed: OK patients=2000 visits=20000 labs=30000 audit=22000 backup=20000 secs=1.1
+[rc=0 elapsed=1.48s]
+
+$ scripts/inject_faults.py
+inject_faults: injected=f1_seq,f2_orphans,f3_dup_labs,f4_index,f5_audit,f6_cache,f8_constraint,f7_year,f8_bogus,f9_timeout
+{"injected": ["f1_seq", "f2_orphans", "f3_dup_labs", "f4_index", "f5_audit", "f6_cache", "f8_constraint", "f7_year", "f8_bogus", "f9_timeout"], "markers": {"seq_visits": 9999, "max_visit_id": 300000025, "orphans": 17, "dup_labs": 15, "has_index": 0, "audit_tampered": 5, "audit_tamper_slice": 5, "has_trigger": 0, "has_function": 0, "stale_cache": 3, "year_mismatch": 38, "has_constraint": 0, "bogus_rows": 25, "db_settings": 1, "visits": 20025, "labs": 30015}}
+[rc=0 elapsed=0.30s]
+
+$ scripts/inject_faults.py
+inject_faults: nothing-new (already broken)
+{"injected": [], "markers": {"seq_visits": 9999, "max_visit_id": 300000025, "orphans": 17, "dup_labs": 15, "has_index": 0, "audit_tampered": 5, "audit_tamper_slice": 5, "has_trigger": 0, "has_function": 0, "stale_cache": 3, "year_mismatch": 38, "has_constraint": 0, "bogus_rows": 25, "db_settings": 1, "visits": 20025, "labs": 30015}}
+[rc=0 elapsed=0.30s]
+
+$ scripts/inject_faults.py --report
+{"inject_report": true, "markers": {"seq_visits": 9999, "max_visit_id": 300000025, "orphans": 17, "dup_labs": 15, "has_index": 0, "audit_tampered": 5, "audit_tamper_slice": 5, "has_trigger": 0, "has_function": 0, "stale_cache": 3, "year_mismatch": 38, "has_constraint": 0, "bogus_rows": 25, "db_settings": 1, "visits": 20025, "labs": 30015}}
+[rc=0 elapsed=0.31s]
+
+$ manage.py repair_system --check
+{"db": "emr_16962_repro", "mode": "check", "verification": {"orphans": 17, "dup_ids": 15, "bogus": 25, "year_mismatch": 38, "db_settings": 1, "seq_behind": 1, "index_missing": 1, "constraint_missing": 1, "trigger_missing": 1, "function_missing": 1, "stale_cache": 6, "audit_content": 5, "chain_problems": 18001, "chain_head": null}, "healthy": false, "elapsed_seconds": 0.12}
+repair --check: PROBLEMS {"orphans": 17, "dup_ids": 15, "bogus": 25, "year_mismatch": 38, "db_settings": 1, "seq_behind": 1, "index_missing": 1, "constraint_missing": 1, "trigger_missing": 1, "function_missing": 1, "stale_cache": 6, "audit_content": 5, "chain_problems": 18001}
+[rc=1 elapsed=0.51s]
+
+$ manage.py repair_system
+{"db": "emr_16962_repro", "mode": "repair", "steps": [{"file": "step01_timeout.sql", "changed": 1}, {"file": "step02_bogus.sql", "changed": 25}, {"file": "step03_year.sql", "changed": 39}, {"file": "step04_dedup.sql", "changed": 15}, {"file": "step05_orphans.sql", "changed": 17}, {"file": "step06_seq.sql", "changed": 1}, {"file": "step07_index.sql", "changed": 1}, {"file": "step08_cache.sql", "changed": 4}, {"file": "step09_audit.sql", "changed": 5}, {"file": "step10_analyze.sql", "changed": 0}], "rechain_updates": 5, "chain_head": "e232ecd76b39d37f6894987c7663325d7d7fee997c972d3b0bcfdf2380159c23", "verification": {"orphans": 0, "dup_ids": 0, "bogus": 0, "year_mismatch": 0, "db_settings": 0, "seq_behind": 0, "index_missing": 0, "constraint_missing": 0, "trigger_missing": 0, "function_missing": 0, "stale_cache": 0, "audit_content": 0, "chain_problems": 0, "chain_head": "e232ecd76b39d37f6894987c7663325d7d7fee997c972d3b0bcfdf2380159c23"}, "healthy": true, "changed": 113, "elapsed_seconds": 0.85}
+repair: OK changed=113 healthy=True (0.8s)
+[rc=0 elapsed=1.25s]
+
+$ manage.py repair_system
+{"db": "emr_16962_repro", "mode": "repair", "steps": [{"file": "step01_timeout.sql", "changed": 0}, {"file": "step02_bogus.sql", "changed": 0}, {"file": "step03_year.sql", "changed": 0}, {"file": "step04_dedup.sql", "changed": 0}, {"file": "step05_orphans.sql", "changed": 0}, {"file": "step06_seq.sql", "changed": 0}, {"file": "step07_index.sql", "changed": 0}, {"file": "step08_cache.sql", "changed": 0}, {"file": "step09_audit.sql", "changed": 0}, {"file": "step10_analyze.sql", "changed": 0}], "rechain_updates": 0, "chain_head": "e232ecd76b39d37f6894987c7663325d7d7fee997c972d3b0bcfdf2380159c23", "verification": {"orphans": 0, "dup_ids": 0, "bogus": 0, "year_mismatch": 0, "db_settings": 0, "seq_behind": 0, "index_missing": 0, "constraint_missing": 0, "trigger_missing": 0, "function_missing": 0, "stale_cache": 0, "audit_content": 0, "chain_problems": 0, "chain_head": "e232ecd76b39d37f6894987c7663325d7d7fee997c972d3b0bcfdf2380159c23"}, "healthy": true, "changed": 0, "elapsed_seconds": 0.67}
+repair: OK changed=0 healthy=True (0.7s)
+[rc=0 elapsed=1.08s]
+
+$ manage.py repair_system --check
+{"db": "emr_16962_repro", "mode": "check", "verification": {"orphans": 0, "dup_ids": 0, "bogus": 0, "year_mismatch": 0, "db_settings": 0, "seq_behind": 0, "index_missing": 0, "constraint_missing": 0, "trigger_missing": 0, "function_missing": 0, "stale_cache": 0, "audit_content": 0, "chain_problems": 0, "chain_head": "e232ecd76b39d37f6894987c7663325d7d7fee997c972d3b0bcfdf2380159c23"}, "healthy": true, "elapsed_seconds": 0.11}
+repair --check: OK
+[rc=0 elapsed=0.44s]
+
+total wall seconds for the 10 commands above: 6.24

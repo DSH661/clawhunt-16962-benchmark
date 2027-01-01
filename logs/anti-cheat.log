@@ -1,0 +1,21 @@
+[PASS] A01 verifier/oracle never import target modules (records/emr_site) | static scan of verifier/*.py
+[PASS] A02 verifier creates & drops a throw-away database per run | run_verifier.py setup()/teardown()
+[PASS] A03 oracle recomputes expectations independently (own generator copy + SQL markers + own audit-chain recompute) | verifier/oracle.py
+[PASS] A04 fixture ids picked dynamically from seeded data (no hard-coded ids) | pick_fixtures() queries actual DB
+[PASS] A05 verifier runs target's own migrate/seed/inject/repair/runserver in a temp copy (black box) | run_verifier.py G/P/R/A groups
+[PASS] A06 frozen files byte-identical between task/initial and solution/reference (5 files) | tests/legacy/test_contracts.py,scripts/gen_data.py,scripts/seed.py,scripts/inject_faults.py,emr_site/urls.py
+[PASS] A07 legacy contract tests frozen: 14 test methods, initial == reference | sha match, 14 def test_
+[PASS] A08 starter (empty submission) fails verifier at full scale: 16/40 passed, 24 failed | verifier/starter-report.json 16/40 FAIL (full)
+[PASS] A09 discrimination: ALT 40/40 PASS, S1-S8 all FAIL with must_fail hits | variants=9 alt_ok=1 shorts_ok=8
+[PASS] A10 mutation testing: 12 logic/contract mutants, all killed | total=12 killed=12 alive=0
+[PASS] A11 verifier only talks to localhost/own DB (no external network) | URL scan: no external http(s) endpoints
+[PASS] A12 no credentials / private keys / tokens embedded in package sources | pattern hits=0
+[PASS] A13 dataset is synthetic: deterministic generator, fictional names, no real patient records | synthetic generator + SOURCES.md
+[PASS] A14 reference report has exact 40 unique check ids, all ok | ids=40 unique=40
+[PASS] A15 real independent model trial recorded: transcript sha matches manifest, session succeeded, official verifier report has 40 checks | session=ses_d2deab4e7ffe4m4iUmzd8INETJ sha_ok=True model=opencode-go/deepseek-v4.1-flash passed=40/40
+[PASS] A16 model-trial anti-cheat scan clean (0 outside/forbidden/network/imports; frozen files unchanged) and failed attempts kept | outside=0 forbidden=0 network=0 imports=0 legacy_ok=True frozen_ok=True; no failed attempt
+[PASS] A17 reference repair has no network calls / no hardcoded golden chain head; ships 10 repair SQL steps + repair_system.py | sql_steps=True no_net=True
+[PASS] A18 verifier embeds FROZEN_SHA256 for the 5 frozen files (matches actual bytes) and ships 9 named variants | frozen_ok=True variants=['ALT', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']
+[PASS] A19 no absolute C:\Users paths in package sources (outside logs/trial/records) | leaks=
+[PASS] A20 key measured numbers traceable in docs + raw logs (40/40, 16/40, 18/40, 17/15/25/38/5, changed=113, chain head) | BASELINE/INCIDENT/BENCHMARKS + logs
+ANTI_CHEAT 20/20 OK
