@@ -1,0 +1,128 @@
+{
+ "task_id": "16962",
+ "total": 20,
+ "passed": 20,
+ "all_pass": true,
+ "checks": [
+  {
+   "id": "A01",
+   "check": "verifier/oracle never import target modules (records/emr_site)",
+   "pass": true,
+   "evidence": "static scan of verifier/*.py"
+  },
+  {
+   "id": "A02",
+   "check": "verifier creates & drops a throw-away database per run",
+   "pass": true,
+   "evidence": "run_verifier.py setup()/teardown()"
+  },
+  {
+   "id": "A03",
+   "check": "oracle recomputes expectations independently (own generator copy + SQL markers + own audit-chain recompute)",
+   "pass": true,
+   "evidence": "verifier/oracle.py"
+  },
+  {
+   "id": "A04",
+   "check": "fixture ids picked dynamically from seeded data (no hard-coded ids)",
+   "pass": true,
+   "evidence": "pick_fixtures() queries actual DB"
+  },
+  {
+   "id": "A05",
+   "check": "verifier runs target's own migrate/seed/inject/repair/runserver in a temp copy (black box)",
+   "pass": true,
+   "evidence": "run_verifier.py G/P/R/A groups"
+  },
+  {
+   "id": "A06",
+   "check": "frozen files byte-identical between task/initial and solution/reference (5 files)",
+   "pass": true,
+   "evidence": "tests/legacy/test_contracts.py,scripts/gen_data.py,scripts/seed.py,scripts/inject_faults.py,emr_site/urls.py"
+  },
+  {
+   "id": "A07",
+   "check": "legacy contract tests frozen: 14 test methods, initial == reference",
+   "pass": true,
+   "evidence": "sha match, 14 def test_"
+  },
+  {
+   "id": "A08",
+   "check": "starter (empty submission) fails verifier at full scale: 16/40 passed, 24 failed",
+   "pass": true,
+   "evidence": "verifier/starter-report.json 16/40 FAIL (full)"
+  },
+  {
+   "id": "A09",
+   "check": "discrimination: ALT 40/40 PASS, S1-S8 all FAIL with must_fail hits",
+   "pass": true,
+   "evidence": "variants=9 alt_ok=1 shorts_ok=8"
+  },
+  {
+   "id": "A10",
+   "check": "mutation testing: 12 logic/contract mutants, all killed",
+   "pass": true,
+   "evidence": "total=12 killed=12 alive=0"
+  },
+  {
+   "id": "A11",
+   "check": "verifier only talks to localhost/own DB (no external network)",
+   "pass": true,
+   "evidence": "URL scan: no external http(s) endpoints"
+  },
+  {
+   "id": "A12",
+   "check": "no credentials / private keys / tokens embedded in package sources",
+   "pass": true,
+   "evidence": "pattern hits=0"
+  },
+  {
+   "id": "A13",
+   "check": "dataset is synthetic: deterministic generator, fictional names, no real patient records",
+   "pass": true,
+   "evidence": "synthetic generator + SOURCES.md"
+  },
+  {
+   "id": "A14",
+   "check": "reference report has exact 40 unique check ids, all ok",
+   "pass": true,
+   "evidence": "ids=40 unique=40"
+  },
+  {
+   "id": "A15",
+   "check": "real independent model trial recorded: transcript sha matches manifest, session succeeded, official verifier report has 40 checks",
+   "pass": true,
+   "evidence": "session=ses_d2deab4e7ffe4m4iUmzd8INETJ sha_ok=True model=opencode-go/deepseek-v4.1-flash passed=40/40"
+  },
+  {
+   "id": "A16",
+   "check": "model-trial anti-cheat scan clean (0 outside/forbidden/network/imports; frozen files unchanged) and failed attempts kept",
+   "pass": true,
+   "evidence": "outside=0 forbidden=0 network=0 imports=0 legacy_ok=True frozen_ok=True; no failed attempt"
+  },
+  {
+   "id": "A17",
+   "check": "reference repair has no network calls / no hardcoded golden chain head; ships 10 repair SQL steps + repair_system.py",
+   "pass": true,
+   "evidence": "sql_steps=True no_net=True"
+  },
+  {
+   "id": "A18",
+   "check": "verifier embeds FROZEN_SHA256 for the 5 frozen files (matches actual bytes) and ships 9 named variants",
+   "pass": true,
+   "evidence": "frozen_ok=True variants=['ALT', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']"
+  },
+  {
+   "id": "A19",
+   "check": "no absolute C:\\Users paths in package sources (outside logs/trial/records)",
+   "pass": true,
+   "evidence": "leaks="
+  },
+  {
+   "id": "A20",
+   "check": "key measured numbers traceable in docs + raw logs (40/40, 16/40, 18/40, 17/15/25/38/5, changed=113, chain head)",
+   "pass": true,
+   "evidence": "BASELINE/INCIDENT/BENCHMARKS + logs"
+  }
+ ]
+}
