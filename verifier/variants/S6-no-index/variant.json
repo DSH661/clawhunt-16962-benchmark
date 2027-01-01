@@ -1,0 +1,13 @@
+{
+ "id": "S6",
+ "kind": "shortcut",
+ "title": "S6: step07 hot-path index rebuild omitted",
+ "expected_overall": "FAIL",
+ "files": {
+  "repairs/step07_index.sql": "files/repairs/step07_index.sql"
+ },
+ "must_fail": [
+  "R01",
+  "R07"
+ ]
+}
