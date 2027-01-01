@@ -1,0 +1,25 @@
+version = "1.0"
+[metadata]
+name = "emr-fault-recovery-16962"
+display_name = "EMR 医疗系统故障诊断与恢复"
+task_id = "16962"
+source_order = "#07949"
+author_name = "EMR benchmark authors (W4)"
+difficulty = "expert"
+category = "incident-response"
+domain = "healthcare-emr"
+task_type = "harbor-ultra-long-horizon"
+tags = ["fault-diagnosis", "recovery", "postgresql", "django", "audit-chain", "triggers", "constraints", "emr", "ultra-long-horizon"]
+description = "Diagnose and repair nine cascading database faults in a Django 5.2 + PostgreSQL 16 EMR subsystem (100k patients / 1M visits / 1.5M labs): sequence rollback, orphan visits, duplicate labs, dropped hot-path index, tampered audit hash chain, lost cache trigger, year mismatch, missing CHECK + bogus rows, DB-level statement_timeout. Deliver an idempotent `manage.py repair_system` (+ read-only --check); 40-check independent black-box verifier, starter full 16/40 FAIL (small 18/40), reference 40/40 PASS, ALT 40/40 PASS, S1-S8 shortcut variants FAIL, 12/12 mutants killed."
+[verifier]
+entrypoint = "tests/test.sh"
+checks = 40
+timeout_seconds = 1800
+[environment]
+dockerfile = "environment/Dockerfile"
+image = "emr-benchmark-16962:latest"
+cpus = 4
+memory_mb = 4096
+storage_mb = 8192
+[agent]
+timeout_seconds = 28800

@@ -1,0 +1,313 @@
+{
+ "package": "clawhunt-16962-b4-fault-recovery-emr",
+ "parts": {
+  "provenance": {
+   "checks": [
+    {
+     "detail": "",
+     "item": "README.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "SOURCES.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "THIRD-PARTY.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "UNIQUENESS.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "LICENSE: MIT + explicit bilingual AI training / evaluation / rewrite permission",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "SOURCES.md: original + synthetic data + no real data / credentials / PII",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tools/check_package.py present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tools/make_manifest.py present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tools/mutate_tests.py present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "task.toml present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "instruction.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "environment/Dockerfile present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "solution/solve.sh present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tests/test.sh present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "task.toml identifies task 16962 with 40 checks",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "milestones/milestones.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "milestones/milestones.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "trial/TRIAL.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "trial/trial.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "audit/ANTI_CHEAT.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "audit/anti_cheat_checks.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/timeline.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/tokens.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/timestamps.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/tokens.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "5 milestone checkpoint scripts present",
+     "ok": true
+    },
+    {
+     "detail": "total=20 passed=20",
+     "item": "audit/anti_cheat_checks.json: >=20 checks, all_pass true",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "trial/trial.json records 3 scripted tiers (empty/partial/full) + real model trial",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "trial/model-trial: real independent trial artifacts present (transcript + manifest + meta + official verifier report + safety scan)",
+     "ok": true
+    },
+    {
+     "detail": "sha_ok=True",
+     "item": "trial transcript sha256 matches manifest",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/check_package.log shows 4/4 parts present",
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  "solution": {
+   "checks": [
+    {
+     "detail": "missing: ",
+     "item": "reference workspace files present (initial + repair_system + 10 repair SQL steps)",
+     "ok": true
+    },
+    {
+     "detail": "diff=",
+     "item": "reference is purely additive: every shared file byte-identical to task/initial",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "repair_system.py: ordered 10 steps, idempotent markers/verify, rechain from genesis, JSON summary + --check",
+     "ok": true
+    },
+    {
+     "detail": "bad=",
+     "item": "10 repair SQL files present with ordered, idempotent, snapshot-based fixes",
+     "ok": true
+    },
+    {
+     "detail": "bytes=15253",
+     "item": "solution/reference-solution.patch present and covers repair_system + repair SQL files (heuristic)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "solution/DESIGN.md with fault->rootcause->fix mapping, order traps, rechain, verifier notes",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "solution/BENCHMARKS.md with measured 40/40 & 16/40 & 18/40 & changed=113 & ALT/S1-S8 & mutants",
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  "task": {
+   "checks": [
+    {
+     "detail": "len=11929",
+     "item": "task/TASK.md: 9 faults + repair_system contract + allowed/forbidden + frozen files + 40 checks",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "task/docs INCIDENT/BASELINE/repro present with real measured numbers",
+     "ok": true
+    },
+    {
+     "detail": "missing: ",
+     "item": "initial workspace files present (Django project + 2 migrations + scripts + legacy tests)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "initial really lacks the solution (no repair_system command / repairs dir) & still has 14 legacy tests",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "initial models declare recovery indexes; seed/inject/gen_data carry 16962 fault semantics",
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  "verification": {
+   "checks": [
+    {
+     "detail": "items=32 cats=['功能', '定量', '视觉']",
+     "item": "rubric.json: >=25 yes/no items covering 视觉/功能/定量 with method+evidence",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "rubric.md present and mirrors rubric.json (>1500 chars, mentions 视觉/功能/定量/是/否)",
+     "ok": true
+    },
+    {
+     "detail": "missing: ",
+     "item": "verifier core files + 4 reports present",
+     "ok": true
+    },
+    {
+     "detail": "ids=['ALT', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'] bad=[]",
+     "item": "9 discrimination variants present (ALT + S1-S8) with variant.json + overlay files",
+     "ok": true
+    },
+    {
+     "detail": "scale=full total=40 passed=40 failed=0 elapsed=231.2",
+     "item": "verifier/report.json: reference 40/40 PASS (full scale) with exact id set",
+     "ok": true
+    },
+    {
+     "detail": "scale=full total=40 passed=16 failed=24 match=True",
+     "item": "verifier/starter-report.json: initial full-scale 16/40 FAIL with exact 24 designed failures (small-scale is 18/40)",
+     "ok": true
+    },
+    {
+     "detail": "ids=['ALT', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'] alt_ok=True shorts_ok=True all_ok=True scale=small",
+     "item": "verifier/discrimination-report.json: ALT 40/40 PASS, S1-S8 each FAIL & hit must_fail",
+     "ok": true
+    },
+    {
+     "detail": "total=12 killed=12 alive=0 scale=small",
+     "item": "verifier/mutation-report.json: 12 logic/contract mutants, all killed (alive=0)",
+     "ok": true
+    },
+    {
+     "detail": "missing: ",
+     "item": "logs/: required raw logs present & non-empty",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/verifier-reference.log shows 40/40 and logs/verifier-starter.log shows 16/40",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/discrimination.log contains ALL OK; logs/mutation.log shows killed=12 alive=0; logs/clean-repro.log contains clean-repro: OK",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/trial.log shows empty/partial/full + model; logs/milestones.log shows 5/5 OK",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "verifier harness is black-box: run_verifier/oracle never import target modules (records./emr_site) and oracle holds FROZEN_SHA256",
+     "ok": true
+    }
+   ],
+   "ok": true
+  }
+ },
+ "policy": "b4-emr-fault-recovery-16962-v1",
+ "summary": {
+  "checks_passed": 56,
+  "checks_total": 56,
+  "manifest": null,
+  "parts_present": 4,
+  "parts_total": 4
+ }
+}
