@@ -1,0 +1,42 @@
+{
+ "task_id": "16962",
+ "template": [
+  {
+   "phase": "reproduce",
+   "goal": "复现事故并记录 f1..f9 标记",
+   "commands": [
+    "manage.py migrate --noinput",
+    "scripts/seed.py --scale small",
+    "scripts/inject_faults.py",
+    "scripts/inject_faults.py --report"
+   ]
+  },
+  {
+   "phase": "diagnose",
+   "goal": "用只读 SQL 定位每类故障范围与快照来源",
+   "hints": [
+    "visit_backup",
+    "audit_log_archive",
+    "pg_db_role_setting",
+    "pg_trigger",
+    "pg_indexes",
+    "pg_constraint"
+   ]
+  },
+  {
+   "phase": "repair",
+   "goal": "实现 manage.py repair_system（按依赖顺序、幂等）",
+   "contract": "task/TASK.md §4"
+  },
+  {
+   "phase": "verify",
+   "goal": "自测 --check / 二次幂等 / 14 遗留测试 / API",
+   "commands": [
+    "manage.py repair_system --check",
+    "manage.py repair_system",
+    "manage.py test tests.legacy -v 1"
+   ]
+  }
+ ],
+ "note": "轨迹模板供评审对照；真实执行轨迹见 trial/model-trial/process.md 与 transcript.json。"
+}

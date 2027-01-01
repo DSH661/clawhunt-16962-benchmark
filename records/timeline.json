@@ -1,0 +1,140 @@
+{
+ "task_id": "16962",
+ "generated_at": "2027-01-01T16:57:01Z",
+ "stages": [
+  {
+   "stage": "S1_task_docs",
+   "description": "TASK.md + docs（INCIDENT/BASELINE/repro）定稿",
+   "artifact": "task/docs/repro.md",
+   "completed_at": "2027-01-01T16:53:16Z",
+   "epoch": 1798822396.7,
+   "elapsed_from_prev_s": 0.0,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S2_initial",
+   "description": "initial 工作区（迁移 0001/0002 + scripts + 14 遗留测试）可复现",
+   "artifact": "task/initial/scripts/inject_faults.py",
+   "completed_at": "2027-01-01T16:13:36Z",
+   "epoch": 1798820016.4,
+   "elapsed_from_prev_s": -2380.2,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S3_reference",
+   "description": "参考解 repair_system.py + repairs/step01..10.sql",
+   "artifact": "solution/reference/records/management/commands/repair_system.py",
+   "completed_at": "2027-01-01T16:14:21Z",
+   "epoch": 1798820061.6,
+   "elapsed_from_prev_s": 45.1,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S4_patch",
+   "description": "reference-solution.patch 生成并逐字节核对",
+   "artifact": "solution/reference-solution.patch",
+   "completed_at": "2027-01-01T16:31:55Z",
+   "epoch": 1798821115.4,
+   "elapsed_from_prev_s": 1053.8,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S5_verifier_ref",
+   "description": "verifier 参考解报告（40/40 PASS）",
+   "artifact": "verifier/report.json",
+   "completed_at": "2027-01-01T16:49:50Z",
+   "epoch": 1798822190.6,
+   "elapsed_from_prev_s": 1075.2,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S6_verifier_starter",
+   "description": "verifier 空提交报告（18/40 FAIL）",
+   "artifact": "verifier/starter-report.json",
+   "completed_at": "2027-01-01T16:52:41Z",
+   "epoch": 1798822361.8,
+   "elapsed_from_prev_s": 171.2,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S7_discrimination",
+   "description": "9 变体区分度（ALT 40/40；S1–S8 FAIL 命中 must_fail）",
+   "artifact": "verifier/discrimination-report.json",
+   "completed_at": "2027-01-01T16:38:30Z",
+   "epoch": 1798821510.6,
+   "elapsed_from_prev_s": -851.2,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S8_mutation",
+   "description": "12 变异体全部 killed",
+   "artifact": "verifier/mutation-report.json",
+   "completed_at": "2027-01-01T16:41:22Z",
+   "epoch": 1798821682.9,
+   "elapsed_from_prev_s": 172.3,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S10_trial",
+   "description": "三档试做 + 真实独立模型试做记录",
+   "artifact": "trial/TRIAL.md",
+   "completed_at": "2027-01-01T16:56:48Z",
+   "epoch": 1798822608.0,
+   "elapsed_from_prev_s": 925.1,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "S11_audit",
+   "description": "反作弊审计 20/20",
+   "artifact": "audit/anti_cheat_checks.json",
+   "completed_at": "2027-01-01T16:43:42Z",
+   "epoch": 1798821822.2,
+   "elapsed_from_prev_s": -785.8,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "WAITS",
+   "description": "measured waits / long-running steps (seconds)",
+   "waits": [
+    {
+     "what": "seed full reference (full scale)",
+     "seconds": 72.2,
+     "where": "verifier/report.json seed_seconds"
+    },
+    {
+     "what": "seed full starter (full scale)",
+     "seconds": 75.7,
+     "where": "verifier/starter-report.json seed_seconds"
+    },
+    {
+     "what": "official verifier on reference (full end-to-end incl. 2x repair + legacy tests)",
+     "seconds": 231.2,
+     "where": "verifier/report.json elapsed_seconds"
+    },
+    {
+     "what": "official verifier on initial (full end-to-end)",
+     "seconds": 146.7,
+     "where": "verifier/starter-report.json elapsed_seconds"
+    },
+    {
+     "what": "discrimination suite: 9 variants sequential (scale=small)",
+     "seconds": 112.6,
+     "where": "verifier/discrimination-report.json sum(secs)"
+    },
+    {
+     "what": "mutation suite: 12 mutants (scale=small)",
+     "seconds": 167.5,
+     "where": "verifier/mutation-report.json sum(secs)"
+    },
+    {
+     "what": "independent model trial session (wall clock busy->idle)",
+     "seconds": 556.7,
+     "where": "trial/model-trial/session-meta.json"
+    }
+   ]
+  }
+ ],
+ "total_wall_seconds": -574.5,
+ "total_wall_hours": -0.16,
+ "note": "stage timestamps = real artifact mtimes on the authoring host (UTC); waits from verifier/trial JSON evidence"
+}
