@@ -1,0 +1,14 @@
+{
+ "id": "S5",
+ "kind": "shortcut",
+ "title": "S5: step06 sequence reset omitted (nextval collides, POST 500)",
+ "expected_overall": "FAIL",
+ "files": {
+  "repairs/step06_seq.sql": "files/repairs/step06_seq.sql"
+ },
+ "must_fail": [
+  "R01",
+  "R11",
+  "A08"
+ ]
+}
