@@ -1,0 +1,139 @@
+{
+ "task_id": "16962",
+ "title": "EMR 医疗系统故障诊断与恢复 — 里程碑拆解与子任务依赖图",
+ "scale_note": "checkpoint 脚本在 small 规模（2,000/20,000/30,000）上实跑，约 45 秒完成 5 个检查点；full 规模数字见 solution/BENCHMARKS.md 与 logs/verifier-reference.log",
+ "dependency_graph": {
+  "nodes": [
+   "M1",
+   "M2",
+   "M3",
+   "M4",
+   "M5"
+  ],
+  "edges": [
+   [
+    "M1",
+    "M2"
+   ],
+   [
+    "M2",
+    "M3"
+   ],
+   [
+    "M2",
+    "M4"
+   ],
+   [
+    "M1",
+    "M5"
+   ],
+   [
+    "M2",
+    "M5"
+   ],
+   [
+    "M3",
+    "M5"
+   ],
+   [
+    "M4",
+    "M5"
+   ]
+  ],
+  "mermaid": "graph LR; M1[M1 事故复现与遗留契约] --> M2[M2 参考解修复与不变量]; M2 --> M3[M3 独立 verifier + 变体 + 变异]; M2 --> M4[M4 文档/来源/记录/审计/里程碑]; M1 --> M5[M5 端到端复验与补丁逐字节]; M2 --> M5; M3 --> M5; M4 --> M5"
+ },
+ "milestones": [
+  {
+   "id": "M1",
+   "name": "事故复现与基线契约",
+   "depends_on": [],
+   "checkpoint": "milestones/checkpoints/checkpoint_m1.py",
+   "deliverables": [
+    "task/TASK.md",
+    "task/docs/INCIDENT.md",
+    "task/docs/BASELINE.md",
+    "task/docs/repro.md",
+    "task/initial/（migrate + seed + inject_faults + gen_data + 14 遗留测试）"
+   ],
+   "acceptance": "空库 migrate 成功；small seed 精确 2,000/20,000/30,000（audit 22,000、backup 20,000）；inject 后 oracle 确认 f1..f9 全部在场；gen_data --check OK；14 条遗留契约测试通过"
+  },
+  {
+   "id": "M2",
+   "name": "参考解修复与幂等不变量",
+   "depends_on": [
+    "M1"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m2.py",
+   "deliverables": [
+    "solution/reference/records/management/commands/repair_system.py",
+    "solution/reference/repairs/step01..step10.sql",
+    "solution/reference-solution.patch",
+    "solution/DESIGN.md",
+    "solution/BENCHMARKS.md"
+   ],
+   "acceptance": "事故库上 repair_system：healthy=true、changed>0、verification 全 0、chain_head==oracle golden；二次运行 changed=0；--check exit 0；fault_free 且 visits==visit_backup 逐行一致"
+  },
+  {
+   "id": "M3",
+   "name": "独立 verifier、区分度与变异测试",
+   "depends_on": [
+    "M2"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m3.py",
+   "deliverables": [
+    "verifier/run_verifier.py (40 checks)",
+    "verifier/oracle.py",
+    "verifier/check_discrimination.py",
+    "verifier/variants/{ALT,S1..S8}",
+    "verifier/report.json",
+    "verifier/starter-report.json",
+    "verifier/discrimination-report.json",
+    "verifier/mutation-report.json",
+    "tools/mutate_tests.py"
+   ],
+   "acceptance": "reference 40/40（full）；initial starter-report full 16/40（失败集合精确 24 项；small 18/40）；ALT 40/40 PASS；S1–S8 全部 FAIL 且命中 must_fail；12 变异体 killed=12 alive=0"
+  },
+  {
+   "id": "M4",
+   "name": "题包文档、来源授权、记录、审计与试做",
+   "depends_on": [
+    "M2"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m4.py",
+   "deliverables": [
+    "README.md",
+    "instruction.md",
+    "task.toml",
+    "rubric.json/md (32 项)",
+    "LICENSE",
+    "SOURCES.md",
+    "THIRD-PARTY.md",
+    "UNIQUENESS.md",
+    "records/*",
+    "audit/ANTI_CHEAT.md + anti_cheat_checks.json",
+    "trial/TRIAL.md + trial.json + trial/model-trial/*",
+    "logs/*"
+   ],
+   "acceptance": "文档关键词与长度达标；MIT+双语 AI 授权；来源声明含 合成/原创/无真实/MIT；32 项 rubric 覆盖 视觉/功能/定量；11 份日志非空；真实独立模型试做记录完整；反作弊审计全过"
+  },
+  {
+   "id": "M5",
+   "name": "端到端复验与参考补丁逐字节一致",
+   "depends_on": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m5.py",
+   "deliverables": [
+    "solution/reference-solution.patch",
+    "verifier/run_verifier.py",
+    "logs/milestones.log",
+    "logs/clean-repro.log"
+   ],
+   "acceptance": "全新进程重跑 small verifier：reference 40/40、initial 18/40；reference-solution.patch 在 initial 副本上 git apply 后与 solution/reference 逐字节一致；full 规模报告见 verifier/report.json 与 verifier/starter-report.json"
+  }
+ ],
+ "checkpoint_runner": "python milestones/run_all.py  ->  MILESTONES 5/5 OK"
+}
