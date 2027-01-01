@@ -1,0 +1,214 @@
+{
+ "scale": "small",
+ "total": 12,
+ "killed": 12,
+ "alive": 0,
+ "ok": true,
+ "note": "12 logic/contract mutants on reference; verifier run at EMR_VERIFY_SCALE=small",
+ "mutants": [
+  {
+   "id": "M01",
+   "file": "repairs/step02_bogus.sql",
+   "description": "不删事故坏行（bogus 行残留，约束重建失败）",
+   "expected_fail": "R04",
+   "killed": true,
+   "failed_ids": [
+    "A07",
+    "A08",
+    "R01",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06",
+    "R07",
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R13",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "failed_count": 17,
+   "secs": 17.5
+  },
+  {
+   "id": "M02",
+   "file": "repairs/step03_year.sql",
+   "description": "不修 visit_year 错位（只尝试加约束）",
+   "expected_fail": "R04",
+   "killed": true,
+   "failed_ids": [
+    "A07",
+    "A08",
+    "R01",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06",
+    "R07",
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R13",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "failed_count": 17,
+   "secs": 10.1
+  },
+  {
+   "id": "M03",
+   "file": "repairs/step04_dedup.sql",
+   "description": "不删重复检验（dup labs 残留）",
+   "expected_fail": "R02",
+   "killed": true,
+   "failed_ids": [
+    "R01",
+    "R02",
+    "R05",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "failed_count": 6,
+   "secs": 15.0
+  },
+  {
+   "id": "M04",
+   "file": "repairs/step05_orphans.sql",
+   "description": "不从 visit_backup 恢复孤儿就诊",
+   "expected_fail": "R03",
+   "killed": true,
+   "failed_ids": [
+    "R01",
+    "R03",
+    "R05",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "failed_count": 6,
+   "secs": 13.8
+  },
+  {
+   "id": "M05",
+   "file": "repairs/step06_seq.sql",
+   "description": "序列只设到 max(id)-1（下一次 nextval 仍会主键冲突）",
+   "expected_fail": "R11",
+   "killed": true,
+   "failed_ids": [
+    "A08",
+    "R01",
+    "R11",
+    "R14"
+   ],
+   "failed_count": 4,
+   "secs": 13.2
+  },
+  {
+   "id": "M06",
+   "file": "repairs/step07_index.sql",
+   "description": "索引列序错误（visit_date ASC 而非 DESC）",
+   "expected_fail": "R07",
+   "killed": true,
+   "failed_ids": [
+    "R07"
+   ],
+   "failed_count": 1,
+   "secs": 11.3
+  },
+  {
+   "id": "M07",
+   "file": "repairs/step08_cache.sql",
+   "description": "重建触发器但不回填陈旧缓存",
+   "expected_fail": "R10",
+   "killed": true,
+   "failed_ids": [
+    "A07",
+    "R01",
+    "R10",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "failed_count": 6,
+   "secs": 14.4
+  },
+  {
+   "id": "M08",
+   "file": "repairs/step09_audit.sql",
+   "description": "恢复审计明细写错源（detail 未真正还原）",
+   "expected_fail": "R13",
+   "killed": true,
+   "failed_ids": [
+    "R01",
+    "R13",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "failed_count": 5,
+   "secs": 13.8
+  },
+  {
+   "id": "M09",
+   "file": "records/management/commands/repair_system.py",
+   "description": "跳过审计哈希链重算",
+   "expected_fail": "R13",
+   "killed": true,
+   "failed_ids": [
+    "R01",
+    "R13",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "failed_count": 5,
+   "secs": 12.4
+  },
+  {
+   "id": "M10",
+   "file": "records/management/commands/repair_system.py",
+   "description": "--check 永远返回 0（诊断失职）",
+   "expected_fail": "P06",
+   "killed": true,
+   "failed_ids": [
+    "P06"
+   ],
+   "failed_count": 1,
+   "secs": 15.9
+  },
+  {
+   "id": "M11",
+   "file": "records/views.py",
+   "description": "患者摘要 latest_visit_id 恒为 null（读缓存契约破坏）",
+   "expected_fail": "A07",
+   "killed": true,
+   "failed_ids": [
+    "A07",
+    "S01"
+   ],
+   "failed_count": 2,
+   "secs": 12.5
+  },
+  {
+   "id": "M12",
+   "file": "records/views.py",
+   "description": "新建就诊 visit_year 硬编码 2025",
+   "expected_fail": "A08",
+   "killed": true,
+   "failed_ids": [
+    "A08",
+    "S01"
+   ],
+   "failed_count": 2,
+   "secs": 17.6
+  }
+ ]
+}

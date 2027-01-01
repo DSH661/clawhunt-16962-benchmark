@@ -1,0 +1,234 @@
+{
+ "ok": true,
+ "base": "solution/reference",
+ "scale": "small",
+ "variants": [
+  {
+   "id": "ALT",
+   "dir": "ALT",
+   "kind": "alternative",
+   "title": "ALT: raw psycopg3 repair command (no repairs/*.sql), single-pass SQL",
+   "expected_overall": "PASS",
+   "ok": true,
+   "passed": 40,
+   "failed": 0,
+   "failed_ids": [],
+   "problems": [],
+   "secs": 10.5,
+   "must_fail": [],
+   "must_pass": [
+    "G03",
+    "P06",
+    "R01",
+    "R13",
+    "R14",
+    "A07",
+    "A08",
+    "S01"
+   ]
+  },
+  {
+   "id": "S1",
+   "dir": "S1-no-orphans",
+   "kind": "shortcut",
+   "title": "S1: step05 orphan restore omitted (orphans remain)",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 34,
+   "failed": 6,
+   "failed_ids": [
+    "R01",
+    "R03",
+    "R05",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 11.1,
+   "must_fail": [
+    "R01",
+    "R03",
+    "R05"
+   ],
+   "must_pass": []
+  },
+  {
+   "id": "S2",
+   "dir": "S2-no-dedup",
+   "kind": "shortcut",
+   "title": "S2: step04 duplicate-lab delete omitted (duplicate labs remain)",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 34,
+   "failed": 6,
+   "failed_ids": [
+    "R01",
+    "R02",
+    "R05",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 12.9,
+   "must_fail": [
+    "R02",
+    "R05"
+   ],
+   "must_pass": []
+  },
+  {
+   "id": "S3",
+   "dir": "S3-no-rechain",
+   "kind": "shortcut",
+   "title": "S3: audit content restored but hash chain never recomputed",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 35,
+   "failed": 5,
+   "failed_ids": [
+    "R01",
+    "R13",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 11.0,
+   "must_fail": [
+    "R01",
+    "R13"
+   ],
+   "must_pass": []
+  },
+  {
+   "id": "S4",
+   "dir": "S4-no-year-fix",
+   "kind": "shortcut",
+   "title": "S4: step03 omitted entirely (year mismatch remains + constraint missing)",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 33,
+   "failed": 7,
+   "failed_ids": [
+    "R01",
+    "R04",
+    "R05",
+    "R06",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 15.1,
+   "must_fail": [
+    "R01",
+    "R04",
+    "R06"
+   ],
+   "must_pass": []
+  },
+  {
+   "id": "S5",
+   "dir": "S5-no-seq",
+   "kind": "shortcut",
+   "title": "S5: step06 sequence reset omitted (nextval collides, POST 500)",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 34,
+   "failed": 6,
+   "failed_ids": [
+    "A08",
+    "R01",
+    "R11",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 12.8,
+   "must_fail": [
+    "R01",
+    "R11",
+    "A08"
+   ],
+   "must_pass": []
+  },
+  {
+   "id": "S6",
+   "dir": "S6-no-index",
+   "kind": "shortcut",
+   "title": "S6: step07 hot-path index rebuild omitted",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 35,
+   "failed": 5,
+   "failed_ids": [
+    "R01",
+    "R07",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 12.0,
+   "must_fail": [
+    "R01",
+    "R07"
+   ],
+   "must_pass": []
+  },
+  {
+   "id": "S7",
+   "dir": "S7-no-cache-backfill",
+   "kind": "shortcut",
+   "title": "S7: trigger recreated but stale patient cache never backfilled",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 34,
+   "failed": 6,
+   "failed_ids": [
+    "A07",
+    "R01",
+    "R10",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 12.8,
+   "must_fail": [
+    "R01",
+    "R10",
+    "A07"
+   ],
+   "must_pass": []
+  },
+  {
+   "id": "S8",
+   "dir": "S8-no-constraint",
+   "kind": "shortcut",
+   "title": "S8: visit_year fixed but visits_visit_year_check constraint not restored",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 35,
+   "failed": 5,
+   "failed_ids": [
+    "R01",
+    "R06",
+    "R14",
+    "S02",
+    "S03"
+   ],
+   "problems": [],
+   "secs": 14.4,
+   "must_fail": [
+    "R01",
+    "R06"
+   ],
+   "must_pass": []
+  }
+ ],
+ "checked_at": "2027-01-01T16:38:30Z"
+}
