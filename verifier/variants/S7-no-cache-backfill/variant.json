@@ -1,0 +1,14 @@
+{
+ "id": "S7",
+ "kind": "shortcut",
+ "title": "S7: trigger recreated but stale patient cache never backfilled",
+ "expected_overall": "FAIL",
+ "files": {
+  "repairs/step08_cache.sql": "files/repairs/step08_cache.sql"
+ },
+ "must_fail": [
+  "R01",
+  "R10",
+  "A07"
+ ]
+}
